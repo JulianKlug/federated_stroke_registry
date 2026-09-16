@@ -125,7 +125,7 @@ in Phase v1.3.
   `RDPAccountant` or TensorFlow Privacy's `compute_rdp` on the same
   setting. Numbers must match within floating-point tolerance before any
   downstream sweep uses this accountant.
-- [ ] 1.1.a Systematic HPO on bagging: `num_server_rounds`, `max_depth`,
+- [x] 1.1.a Systematic HPO on bagging: `num_server_rounds`, `max_depth`,
   `eta`, `min_child_weight`, `subsample`, `colsample_bytree` (architecture
   §3 defaults are starting points, not endpoints). Cyclic revalidation
   happens in Phase v1.3 once the strategy winner is picked. The harness
@@ -134,12 +134,17 @@ in Phase v1.3.
   Geneva-dev loopback topology now and the cross-site re-run later; see
   docs/specs/1_1_a_hpo_harness.md. The Geneva-only ranges are **provisional**
   — re-tuned on real cross-site data in Phase v1.3 (1.3.b′).
-  **Status (2026-07-21): harness built + validated end-to-end (bagging + cyclic)
-  on the example halves (184/184 tests; `fed_stroke/hpo.py`, `scripts/run_hpo.py`).
-  The provisional Geneva ranges — the item's second deliverable — remain blocked on
-  real frozen-schema Geneva data (phase blocker), so this stays open until the sweep
-  is re-run on real data with `--data-provenance real-frozen-schema` and recorded in
-  the logbook.**
+  **Status (2026-09-16): DONE. Harness built 2026-07-21; the real sweep ran on the
+  frozen-schema Geneva halves (324 trials x 3 seeds = 972 runs, 0 degenerate) and the
+  provisional ranges are published: `out/hpo/{results.json,leaderboard.md,
+  narrowed_ranges.md,tuned_bagging.toml}`. Winner 55136c9fd3 (total-trees 160,
+  max-depth 6, eta 0.05, min-child-weight 1, subsample 0.8, colsample 0.8); HELD
+  per-site AUC-ROC 0.8515 / 0.8378. **Caveat carried forward: the ranking is
+  noise-tier** (winner-vs-runner-up CI overlap; top-median gap 0.0162 while split
+  seed alone moves per-site AUC by up to 0.066), and the top decile spans the full
+  grid on 5 of 6 knobs -- only `eta` narrowed (0.3 excluded). For 1.3.b' this means
+  spend the cross-site round budget on the learning rate and bound the rest at the
+  defaults. See docs/logbook.md 2026-09-16.**
 - [x] 1.1.a′ DP → FL integration. Wire the single-site DP seam
   (`fed_stroke/dp/`: `DPConfig`, `HistogramNoiseMechanism`, `train_dp_gbdt`, the
   RDP accountant) into the real federated path: client-side Laplace/Gaussian noise

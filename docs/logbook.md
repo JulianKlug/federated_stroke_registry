@@ -460,3 +460,43 @@
     zero lymphocyte counts none, 39–42 % missing (driven by `neutrophil_count` availability).
     Quick pooled XGB on half A: valid AUC 0.837, `nlr` 8th of 30 used features by gain.
   - Tests: `tests/test_derived_features.py` (6); suite 362 green.
+
+- 2026-09-16 — **1.1.a real sweep COMPLETE (bagging, Geneva frozen halves).** 324 trials ×
+  3 search seeds = 972 runs, provenance `real-frozen-schema`, **0 degenerate repeats**, no ε
+  spent. Artifacts: `out/hpo/{results.json,leaderboard.md,narrowed_ranges.md,tuned_bagging.toml}`.
+  - **Winner 55136c9fd3** — objective (mean site AUC-ROC) 0.8746, cross-site variance 0.000541:
+    `total-trees=160, max-depth=6, eta=0.05, min-child-weight=1, subsample=0.8,
+    colsample-bytree=0.8`. Hold-out (patient-disjoint HELD, holdout-frac 0.2):
+    half A 0.8515 [0.7882, 0.9061], half B 0.8378 [0.7782, 0.8918].
+  - **The ranking is noise-tier, by the harness's own gate.** `winner_vs_runnerup_ci_overlap =
+    true`; top 0.8746 vs median 0.8584 (gap 0.0162). narrowed_ranges.md carries the
+    NOISE-TIER banner. Corroborating: the split seed alone moved per-site AUC by up to 0.066
+    (seed3 vs seeds 1/2), i.e. **larger than the entire best-to-median hyperparameter effect**.
+    The winner is a draw from a flat top, not an optimum — do not present it as one.
+  - **"Narrowed" ranges narrowed almost nothing.** Top-decile (n=33) spans the FULL grid on
+    five of six knobs (total-trees 40–160, max-depth 3–6, min-child-weight 1–20, subsample
+    0.8–1.0, colsample 0.8–1.0). Only `eta` narrowed: 0.3 is excluded, leaving {0.05, 0.1}.
+    Practical read for 1.3.b′: the only knob worth spending cross-site round budget on is the
+    learning rate; bound the rest at the defaults.
+  - Winner sits on a grid edge in 4/6 dims — but given the CI overlap and a top decile spanning
+    the whole grid, that is better explained as a noise draw than as an un-bracketed optimum.
+    Not a reason to extend the grid.
+  - Context vs v0.a (pooled, seed-42 valid split): A 0.859 / B 0.843. The tuned federated HELD
+    numbers are scored on a DIFFERENT (patient-disjoint hold-out) split, so the two are not
+    directly comparable; no federated-vs-pooled claim is made from them.
+  - **Run history:** launched 09-08; killed once by a detached-shell loss (~30h idle, 09-08→09-09);
+    crashed 09-14 12:41 when another session's uncommitted `nlr` derived-feature edit landed in
+    the shared working tree (ClientApps rebuild the FAB per run and picked up a 42-feature
+    schema while the long-running driver held 41 in memory). Exactly ONE model was contaminated
+    (868af788d3/seed2, verified by loading every one of the 696 models and reading its feature
+    list); it was deleted and re-trained clean. Resumed from a **detached worktree pinned at
+    a9c65ab** (`/home/klug/stroke_research/fsr_pinned_a9c65ab`, `out/` symlinked to the real
+    artifacts) so working-tree edits cannot reach a multi-day run. Integrity check on resume:
+    **128 re-scored runs, all 128 bit-identical** to their original values ⇒ pre- and post-restart
+    runs are one comparable population.
+  - **Lesson (process):** run any multi-day driver from an immutable checkout, not the shared
+    working tree. Three of the four incidents this run were instrumentation defects of my own
+    (a `pgrep` death-check that matched its own command line and so could never fire; a heartbeat
+    modulus divisible by the seed count, which sampled only seed 3; a `find -newermt "-3 minutes"`
+    that this system's `bfs` rejects). Watchdogs must be tested against the failure they claim to
+    detect.
