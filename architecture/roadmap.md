@@ -144,7 +144,8 @@ in Phase v1.3.
   seed alone moves per-site AUC by up to 0.066), and the top decile spans the full
   grid on 5 of 6 knobs -- only `eta` narrowed (0.3 excluded). For 1.3.b' this means
   spend the cross-site round budget on the learning rate and bound the rest at the
-  defaults. See docs/logbook.md 2026-09-16.**
+  defaults. Ranges + per-knob effect sizes: docs/hpo_tuning_recommendations.md.
+  See docs/logbook.md 2026-09-16.**
 - [x] 1.1.a′ DP → FL integration. Wire the single-site DP seam
   (`fed_stroke/dp/`: `DPConfig`, `HistogramNoiseMechanism`, `train_dp_gbdt`, the
   RDP accountant) into the real federated path: client-side Laplace/Gaussian noise

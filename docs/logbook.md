@@ -500,3 +500,16 @@
     modulus divisible by the seed count, which sampled only seed 3; a `find -newermt "-3 minutes"`
     that this system's `bfs` rejects). Watchdogs must be tested against the failure they claim to
     detect.
+
+- 2026-09-16 — **Tuning recommendations extracted to docs/hpo_tuning_recommendations.md**
+  (durable; `out/hpo/` is gitignored so the generated ranges do not survive a clean checkout).
+  Per-knob marginal effects over the 324 trials settle what is worth tuning: `eta` 0.0118,
+  colsample 0.0033, subsample 0.0030, min-child-weight 0.0021, max-depth 0.0020, total-trees
+  0.0018 — against a **median within-trial SD across seeds of 0.0226**, i.e. the noise on one
+  configuration exceeds the spread across the whole grid. New finding not visible in the
+  harness output: `eta` and `total-trees` act as a **product**. The two best cells (0.05, 160)
+  and (0.1, 80) share `eta × trees = 8.0` and land 0.0007 apart; the response rises to ≈8,
+  plateaus to ≈16, then falls, and `eta = 0.3` is dominated at every budget (and degrades as
+  trees are added). Practical consequence: **prefer eta 0.1 / 80 trees to the winner's
+  eta 0.05 / 160** — indistinguishable utility at half the runtime. Recommended future search
+  is 4 cells (eta × total-trees) with the other four knobs pinned, a ~99% round-budget cut.
