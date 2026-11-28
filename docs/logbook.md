@@ -513,3 +513,27 @@
   trees are added). Practical consequence: **prefer eta 0.1 / 80 trees to the winner's
   eta 0.05 / 160** — indistinguishable utility at half the runtime. Recommended future search
   is 4 cells (eta × total-trees) with the other four knobs pinned, a ~99% round-budget cut.
+
+- 2026-11-28 — **Shenzhen partner reports a missing de-identification step; claim does not
+  hold against HEAD.** Reported: `build_frozen_shenzhen_table()` takes `pseudonym_key` but
+  never calls `anonymise_frozen()`, so `write_node_parquet()` (which refuses an unstamped
+  frame) makes the build unable to produce a parquet.
+  - **The call is there and has been since the file was born** — `18832d3` (2026-09-13,
+    "second center stubs"), line 275 at birth; the file has had exactly two commits and
+    neither touched it. `docs/specs/1_3_shenzhen_preprocessing_handoff.md` §99 documents the
+    same order (`anonymise_frozen(key) → write_node_parquet(...)`).
+  - **Likely provenance of their copy:** `docs/handoff/` — where the 2026-09-12 entry says the
+    partner questionnaire and implementation checklist live — **was never committed**. The
+    bundle was assembled outside version control, so the partner may hold a hand-edited or
+    pre-release copy. Ship a git ref (tag or commit sha), not a hand-assembled directory.
+  - **What WAS missing: any test of the Shenzhen driver at all.** `tests/test_preprocess_shenzhen.py`
+    now pins the step order — the driver stamps, and the stamped frame reaches a real parquet.
+    Teeth verified by deleting the `anonymise_frozen` line: both tests fail (the rename to
+    `ID_COL` never happens, so `validate_frozen_columns` reports
+    `missing=['pseudo_admission_id'] unexpected=['case_admission_id']`), restored, both pass.
+  - Site stubs and the Shenzhen mapping tables stay the partner's to fill, so the test drives
+    the shared tail with their stubs monkeypatched. The driver genuinely cannot build a parquet
+    today — because `SHENZHEN_TO_FROZEN` has no source for `IVT`, `EVT` or any outcome
+    (Q1.1, still unanswered), not because of de-identification. Worth saying plainly in the
+    reply so the real blocker does not stay hidden behind a false one.
+  - Suite 364 green.
